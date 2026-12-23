@@ -124,6 +124,15 @@ async function boot() {
     const user = { id: async () => u.uid, canEdit: async () => true, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: info.members[i] || '' }])) };
     done({ db, sample, user });
 
+    // Paylaş menüsünden gelen görüntü veya yazıyı sw.js saklar; giriş bittikten sonra burada bir kez okunur
+    if (window.caches) try {
+      const all = await Promise.all((await (await caches.open('market-gelen')).matchAll()).map(async r => ({ at: +r.headers.get('x-at'), kind: r.headers.get('x-kind'), body: await r.blob() })));
+      await caches.delete('market-gelen');
+      const fresh = all.filter(x => Date.now() - x.at < 36e5), files = fresh.filter(x => x.kind === 'image').map(x => x.body);
+      const text = (await Promise.all(fresh.filter(x => x.kind === 'text').map(x => x.body.text()))).join('\n');
+      if (files.length || text) dispatchEvent(new CustomEvent('market-gelen', { detail: { files, text } }));
+    } catch (e) { console.warn(e); }
+
     // Eski uygulamadan veya yedekten alınan kayıtları ekler; var olan kayıtların üzerine yazmaz
     async function restore(text) {
       let j; try { j = JSON.parse(text); } catch { throw { text: 'Metin eksik görünüyor. Tamamını yapıştırın.' }; }
