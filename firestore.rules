@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+
+    // Kişinin hangi evin listesine bağlı olduğu: yalnızca kendisi görür
+    match /users/{u} {
+      allow read, write: if signedIn() && uid() == u;
+    }
+
+    match /homes/{home} {
+      function member(d) { return uid() in d.members; }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      // Davet açıkken kodu bilen kişi evi görüp katılabilir. Evler listelenemez.
+      allow get: if signedIn() && (member(resource.data) || resource.data.open == true);
+      allow create: if signedIn()
+        && home.size() >= 20
+        && request.resource.data.keys().hasOnly(['members', 'open', 'at'])
+        && request.resource.data.members.keys().hasOnly([uid()])
+        && request.resource.data.members.keys().hasAll([uid()]);
+      // Üye yalnızca daveti açıp kapatabilir
+      allow update: if signedIn() && member(resource.data) && changed().hasOnly(['open']);
+      // Katılma: yalnızca kendini ekler, en çok iki kişi, davet aynı anda kapanır
+      allow update: if signedIn() && resource.data.open == true && !member(resource.data)
+        && changed().hasOnly(['members', 'open'])
+        && request.resource.data.open == false
+        && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()])
+        && request.resource.data.members.diff(resource.data.members).addedKeys().hasOnly([uid()])
+        && request.resource.data.members.size() == 2;
+
+      match /{col}/{doc} {
+        allow read, write: if signedIn()
+          && uid() in get(/databases/$(db)/documents/homes/$(home)).data.members;
+      }
+    }
+  }
+}
