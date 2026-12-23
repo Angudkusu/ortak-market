@@ -40,7 +40,7 @@ async function boot() {
   let started = false;
   U.onAuthStateChanged(auth, async user => {
     if (started) return location.reload();
-    if (!user) return show('Ortak market', invited() ? 'Ortak listeye katılmak için Google hesabınızla giriş yapın.' : 'Listeniz iki telefonda aynı kalsın diye Google hesabınızla giriş yapın.',
+    if (!user) return show('Marketimiz', invited() ? 'Ortak listeye katılmak için Google hesabınızla giriş yapın.' : 'Listeniz iki telefonda aynı kalsın diye Google hesabınızla giriş yapın.',
       [['Google ile giriş yap', () => U.signInWithPopup(auth, new U.GoogleAuthProvider())]]);
     try { await enter(user); } catch (e) { show('Bağlanılamadı', 'Ortak kayıtlara ulaşılamadı.', [['Tekrar dene', () => location.reload()]]); fail(e); }
   });
@@ -125,7 +125,7 @@ async function boot() {
         ...(full ? [] : [['Eşini davet et', async () => {
           await F.updateDoc(home(h), { open: true });
           const link = location.origin + location.pathname + '#katil-' + h;
-          if (navigator.share) { try { await navigator.share({ title: 'Ortak market', text: 'Ortak market listemize katıl:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+          if (navigator.share) { try { await navigator.share({ title: 'Marketimiz', text: 'Marketimiz listemize sen de katıl:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
           try { await navigator.clipboard.writeText(link); say('Davet bağlantısı kopyalandı. Eşinize gönderin.'); } catch { say(link); }
         }]]),
         ['Anahtarı kaydet', async () => { const v = document.getElementById('gkey').value.trim(); if (v.length < 20) throw { text: 'Anahtarın tamamını yapıştırın.' }; await wrote(F.setDoc(keyRef, { key: v })); document.getElementById('gkey').value = ''; say('Anahtar kaydedildi. İki telefonda da geçerli.'); }, 'sec'],

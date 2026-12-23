@@ -1,4 +1,4 @@
-# Ortak market
+# Marketimiz
 
 İki kişinin birlikte kullandığı alışveriş listesi, bütçe ve harcama uygulaması. Android telefona kurulur (PWA) ve internetsiz de açılır.
 

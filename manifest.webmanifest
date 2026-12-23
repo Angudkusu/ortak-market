@@ -1,6 +1,6 @@
 {
-  "name": "Ortak market",
-  "short_name": "Market",
+  "name": "Marketimiz",
+  "short_name": "Marketimiz",
   "description": "İki kişilik ortak alışveriş listesi, bütçe ve harcama",
   "lang": "tr",
   "start_url": "./index.html",
