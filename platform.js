@@ -19,14 +19,33 @@ const show = (title, text, buttons = [], extra = '') => {
   });
 };
 const TEXT = {
-  'auth/popup-closed-by-user': 'Giriş penceresi kapandı. Tekrar deneyin.',
-  'auth/popup-blocked': 'Tarayıcı giriş penceresini engelledi. Açılır pencereye izin verip tekrar deneyin.',
+  'auth/popup-closed-by-user': 'Giriş tamamlanmadı. Tekrar deneyin.',
+  'auth/bad-return': 'Giriş tamamlanamadı. Tekrar deneyin.',
   'auth/unauthorized-domain': 'Bu adres Firebase ayarlarında izinli alan adlarına eklenmemiş.',
   'permission-denied': 'Davet geçersiz ya da kapanmış. Yeni bir davet isteyin.',
 };
 const fail = e => { console.warn(e?.code || e); const p = box.querySelector('.gerr'); if (p) p.textContent = e?.text || TEXT[e?.code] || 'Olmadı. İnterneti kontrol edip tekrar deneyin.'; };
 const code = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
 let install = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; }); addEventListener('appinstalled', () => { install = null; });
+
+// Google ile giriş: sayfa Google'a gider ve geri döner. Açılır pencere kullanılmaz, telefonlar engelliyor.
+const SIGN = 'market-giris';
+function goGoogle(clientId) {
+  const state = code(); localStorage.setItem(SIGN, JSON.stringify({ state, hash: location.hash, at: Date.now() }));
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: clientId, redirect_uri: new URL('./', location.href).href,
+    response_type: 'token', scope: 'openid email profile', state, prompt: 'select_account' }));
+  return new Promise(() => {});
+}
+// Dönüşte adresteki geçici belgeyi hemen okuyup adresten siler; yalnızca bu telefonun başlattığı girişi kabul eder
+const back = (() => {
+  const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('state')) return null;
+  let s = null; try { s = JSON.parse(localStorage.getItem(SIGN)); } catch {}
+  localStorage.removeItem(SIGN);
+  const mineOk = !!s && s.state === q.get('state') && Date.now() - s.at < 6e5;
+  history.replaceState(null, '', location.pathname + (mineOk && /^#katil-/.test(s.hash) ? s.hash : ''));
+  if (mineOk && q.get('access_token')) return { token: q.get('access_token') };
+  return { error: { code: q.get('error') === 'access_denied' ? 'auth/popup-closed-by-user' : 'auth/bad-return' } };
+})();
 const invited = () => (location.hash.match(/^#katil-([a-z0-9]{20,40})$/) || [])[1];
 
 async function boot() {
@@ -37,11 +56,13 @@ async function boot() {
   const fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   if (cfg.emulator) { U.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(fs, '127.0.0.1', 8080);
     window.__signIn = sub => U.signInWithCredential(auth, U.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@test.dev', email_verified: true, name: sub }))); }
-  let started = false;
+  let started = false, oops = back?.error;
+  if (back?.token) { show('Marketimiz', 'Giriş yapılıyor…');
+    try { await U.signInWithCredential(auth, U.GoogleAuthProvider.credential(null, back.token)); } catch (e) { oops = e; } }
   U.onAuthStateChanged(auth, async user => {
     if (started) return location.reload();
-    if (!user) return show('Marketimiz', invited() ? 'Ortak listeye katılmak için Google hesabınızla giriş yapın.' : 'Listeniz iki telefonda aynı kalsın diye Google hesabınızla giriş yapın.',
-      [['Google ile giriş yap', () => U.signInWithPopup(auth, new U.GoogleAuthProvider())]]);
+    if (!user) { show('Marketimiz', invited() ? 'Ortak listeye katılmak için Google hesabınızla giriş yapın.' : 'Listeniz iki telefonda aynı kalsın diye Google hesabınızla giriş yapın.',
+      [['Google ile giriş yap', () => goGoogle(cfg.clientId)]]); if (oops) fail(oops); oops = null; return; }
     try { await enter(user); } catch (e) { show('Bağlanılamadı', 'Ortak kayıtlara ulaşılamadı.', [['Tekrar dene', () => location.reload()]]); fail(e); }
   });
 

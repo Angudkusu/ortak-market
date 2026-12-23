@@ -6,5 +6,7 @@ window.MARKET_CONFIG = {
   projectId: 'ortak-market-5868d',
   storageBucket: 'ortak-market-5868d.firebasestorage.app',
   messagingSenderId: '696950789263',
+  // Google ile girişin herkese açık istemci kimliği (Google Cloud > Clients)
+  clientId: '696950789263-qp60i4bqt3e0gfdhgl983dn6vimrcipe.apps.googleusercontent.com',
   appId: '1:696950789263:web:68684cfd4eaeb0ab8dccfa'
 };
