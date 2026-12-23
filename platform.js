@@ -26,6 +26,7 @@ const TEXT = {
 };
 const fail = e => { console.warn(e?.code || e); const p = box.querySelector('.gerr'); if (p) p.textContent = e?.text || TEXT[e?.code] || 'Olmadı. İnterneti kontrol edip tekrar deneyin.'; };
 const code = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+let install = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; }); addEventListener('appinstalled', () => { install = null; });
 const invited = () => (location.hash.match(/^#katil-([a-z0-9]{20,40})$/) || [])[1];
 
 async function boot() {
@@ -102,6 +103,20 @@ async function boot() {
     const user = { id: async () => u.uid, canEdit: async () => true, profiles: async ids => Object.fromEntries(ids.map(i => [i, { name: info.members[i] || '' }])) };
     done({ db, sample, user });
 
+    // Eski uygulamadan veya yedekten alınan kayıtları ekler; var olan kayıtların üzerine yazmaz
+    async function restore(text) {
+      let j; try { j = JSON.parse(text); } catch { throw { text: 'Metin eksik görünüyor. Tamamını yapıştırın.' }; }
+      if (j?.ortakMarket !== 1 || typeof j.data !== 'object' || !j.data) throw { text: 'Bu metin uygulamanın yedeği değil.' };
+      const todo = [];
+      for (const c of ['items', 'trips', 'budgets', 'snooze']) {
+        const have = new Set((await F.getDocs(F.collection(fs, 'homes', h, c))).docs.map(d => d.id));
+        for (const [id, d] of Object.entries(j.data[c] || {})) if (/^[\w-]{1,200}$/.test(id) && d && typeof d === 'object' && !Array.isArray(d) && !have.has(id))
+          todo.push([ref(`${c}/${id}`), 'by' in d ? { ...d, by: d.by === j.me ? u.uid : info.members[d.by] ? d.by : '' } : d]);
+      }
+      for (let i = 0; i < todo.length; i += 400) { const w = F.writeBatch(fs); todo.slice(i, i + 400).forEach(([r, d]) => w.set(r, d)); await w.commit(); }
+      return todo.length;
+    }
+
     // Ayarlar: davet, fotoğraf okuma anahtarı, çıkış
     document.getElementById('set').onclick = async () => {
       const names = Object.values(info.members), full = names.length > 1, has = (await F.getDoc(keyRef).catch(() => null))?.data()?.key;
@@ -114,9 +129,13 @@ async function boot() {
           try { await navigator.clipboard.writeText(link); say('Davet bağlantısı kopyalandı. Eşinize gönderin.'); } catch { say(link); }
         }]]),
         ['Anahtarı kaydet', async () => { const v = document.getElementById('gkey').value.trim(); if (v.length < 20) throw { text: 'Anahtarın tamamını yapıştırın.' }; await wrote(F.setDoc(keyRef, { key: v })); document.getElementById('gkey').value = ''; say('Anahtar kaydedildi. İki telefonda da geçerli.'); }, 'sec'],
+        ...(install ? [['Uygulamayı telefona yükle', async () => { const p = install; install = null; await p.prompt(); }, 'sec']] : []),
+        ['Yedekten veya eski uygulamadan kayıt al', () => show('Kayıtları al', 'Eski uygulamada Harcama sekmesinin en altındaki "Tüm kayıtları kopyala" düğmesine basın, sonra metni buraya yapıştırın.', [
+          ['Kayıtları ekle', async () => { const n = await restore(document.getElementById('gimp').value.trim()); document.getElementById('gimp').value = ''; box.querySelector('.gerr').textContent = n ? `${n} kayıt eklendi.` : 'Eklenecek yeni kayıt yok.'; }],
+          ['Kapat', () => gate.remove(), 'sec']], '<label>Kopyalanan metin<input id="gimp" autocomplete="off"></label>'), 'sec'],
         ['Kapat', () => gate.remove(), 'sec'],
         ['Çıkış yap', () => U.signOut(auth), 'txt'],
-      ], `<label>Fotoğraf okuma anahtarı (Gemini)<input id="gkey" type="password" autocomplete="off"></label><p class="sub">${has ? 'Bir anahtar kayıtlı. Yenisini yazarsanız değişir.' : 'Fiş ve liste fotoğraflarını okumak için gerekir.'} Ücretsiz anahtarda Google, gönderilen fotoğrafları ürünlerini geliştirmek için kullanabilir.</p>`);
+      ], `<label>Fotoğraf okuma anahtarı (Gemini)<input id="gkey" type="password" autocomplete="off"></label><p class="sub">${has ? 'Bir anahtar kayıtlı. Yenisini yazarsanız değişir.' : 'Fiş ve liste fotoğraflarını okumak için gerekir.'} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit">Ücretsiz anahtar al</a>. Ücretsiz anahtarda Google, gönderilen fotoğrafları ürünlerini geliştirmek için kullanabilir.</p>`);
     };
   }
 }
