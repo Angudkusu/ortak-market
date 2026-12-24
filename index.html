@@ -120,18 +120,19 @@ label{display:block;font-size:14px;font-weight:600}label input,label select{marg
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CATS=['Meyve sebze','Süt ve kahvaltılık','Et, tavuk, balık','Fırın','Temel gıda','Dondurulmuş','Atıştırmalık','İçecek','Temizlik','Kişisel bakım','Diğer'];
-// Otomatik reyon bulmak için ürün kökleri
+// Otomatik reyon bulmak için ürün adları. Çok kelimeliler _ ile yazılır; ekler (peyniri, ekmeği) kendiliğinden tanınır.
 const WORDS={
-'Meyve sebze':'domates salatalık biber patlıcan kabak soğan patates sarımsak marul maydanoz dereotu roka ıspanak havuç limon elma armut muz portakal mandalina üzüm çilek karpuz kavun şeftali kayısı nar avokado mantar meyve sebze brokoli karnabahar lahana pırasa kereviz',
-'Süt ve kahvaltılık':'süt yoğurt peynir kaşar tereyağı yumurta zeytin bal reçel kaymak lor labne ayran krema tahin pekmez',
-'Et, tavuk, balık':'kıyma tavuk dana kuzu balık sucuk salam sosis pastırma köfte somon hamsi hindi',
-'Fırın':'ekmek simit poğaça lavaş pide bazlama yufka',
-'Temel gıda':'makarna pirinç bulgur mercimek nohut fasulye un şeker tuz salça yağ zeytinyağı ayçiçek sirke baharat karabiber konserve erişte maya irmik',
-'Dondurulmuş':'donmuş dondurulmuş donuk',
-'Atıştırmalık':'çikolata bisküvi cips kuruyemiş gofret kraker dondurma fındık fıstık ceviz badem kek',
-'İçecek':'su soda kola çay kahve maden gazoz',
-'Temizlik':'deterjan sabunu yumuşatıcı çamaşır bulaşık kağıt havlu peçete poşet sünger bez',
-'Kişisel bakım':'şampuan diş duş sabun deodorant krem tıraş ped pamuk'};
+'Meyve sebze':'domates salatalık hıyar biber acı_biber sivri_biber dolmalık patlıcan kabak balkabağı soğan patates sarımsak marul göbek maydanoz maydonoz dereotu roka nane fesleğen ıspanak semizotu pazı tere havuç limon elma armut ayva muz portakal mandalina greyfurt üzüm çilek karpuz kavun şeftali nektarin kayısı erik kiraz vişne nar incir hurma kivi ananas mango avokado ahududu böğürtlen yaban_mersini dut hindistan_cevizi kestane mantar meyve sebze yeşillik salata brokoli karnabahar lahana brüksel_lahanası pırasa kereviz pancar turp şalgam enginar bamya bezelye barbunya kuşkonmaz mısır zencefil taze_fasulye yeşil_fasulye ayşekadın_fasulye börülce filiz',
+'Süt ve kahvaltılık':'süt yoğurt peynir kaşar tereyağı margarin yumurta zeytin bal petek reçel marmelat kaymak lor labne çökelek ayran kefir krema tahin pekmez helva hellim mozzarella parmesan cheddar ricotta mascarpone çikolata_kreması fındık_kreması fındık_ezmesi fıstık_ezmesi zeytin_ezmesi nutella mısır_gevreği gevrek granola müsli puding sütlaç muhallebi kazandibi',
+'Et, tavuk, balık':'et kırmızı_et beyaz_et kıyma tavuk piliç dana sığır kuzu koyun balık sucuk salam sosis pastırma kavurma jambon füme köfte hamburger_köftesi burger somon hamsi levrek çipura uskumru istavrit palamut lüfer alabalık mezgit sardalya ton_balığı hindi bonfile biftek antrikot pirzola kontrfile kontrafile nuar kuşbaşı rosto incik gerdan kaburga ciğer sakatat işkembe kokoreç kelle paça but baget kanat göğüs şinitzel nugget döner karides kalamar midye ahtapot',
+'Fırın':'ekmek simit poğaça açma lavaş pide bazlama yufka börek çörek kruvasan galeta tost_ekmeği hamburger_ekmeği tortilla baklava pasta kurabiye ekler',
+'Temel gıda':'makarna spagetti noodle erişte şehriye kuskus pirinç bulgur mercimek nohut fasulye kuru_fasulye un mısır_unu nişasta irmik galeta_unu yulaf kinoa buğday aşurelik şeker toz_şeker küp_şeker pudra_şekeri esmer_şeker vanilya vanilin kabartma_tozu karbonat maya kakao krem_şanti tuz salça domates_salçası biber_salçası püre yağ sıvı_yağ zeytinyağı ayçiçek ayçiçek_yağı sirke nar_ekşisi baharat karabiber pul_biber toz_biber kırmızı_toz_biber kimyon kekik kuru_nane sumak zerdeçal tarçın köri susam çörek_otu defne konserve bezelye_konservesi turşu ketçap mayonez hardal sos çorba hazır_çorba bulyon et_suyu tavuk_suyu yaprak ezme çiğ_köfte tarhana jelatin keten_tohumu chia',
+'Dondurulmuş':'donmuş dondurulmuş donuk pizza milföy mantı patates_kızartması parmak_patates',
+'Atıştırmalık':'çikolata bisküvi cips kuruyemiş çerez çekirdek gofret kraker dondurma fındık fıstık ceviz badem kaju leblebi kek bar lokum şekerleme jelibon sakız patlamış_mısır mısır_patlağı kuru_üzüm kuru_kayısı kuru_incir kuru_meyve kuru_erik',
+'İçecek':'su suyu içecek soda kola çay kahve maden_suyu gazoz meyve_suyu limonata şalgam_suyu ice_tea ıhlamur salep şerbet nescafe espresso bira şarap rakı viski votka enerji_içeceği kombucha',
+'Temizlik':'deterjan yumuşatıcı çamaşır çamaşır_suyu bulaşık bulaşık_makinesi_tuzu kireç_çözücü leke_çıkarıcı parlatıcı temizleyici temizlik yüzey_temizleyici cam_sil porçöz tuz_ruhu kağıt tuvalet_kağıdı kağıt_havlu pişirme_kağıdı yağlı_kağıt havlu peçete mendil ıslak_mendil poşet çöp_poşeti çöp_torbası torba sünger bez temizlik_bezi eldiven paspas mop fırça süpürge folyo streç streç_film tuvalet_topu tuvalet_bloğu oda_kokusu',
+'Kişisel bakım':'şampuan saç_kremi saç_boyası diş_macunu diş_fırçası diş_ipi gargara ağız_bakım_suyu duş_jeli jel lif sabun sıvı_sabun deodorant parfüm kolonya krem el_kremi güneş_kremi losyon tıraş tıraş_bıçağı tıraş_köpüğü jilet ped günlük_ped tampon pamuk kulak_çubuğu makyaj ruj maskara oje aseton bebek_bezi yara_bandı ağda',
+'Diğer':'mama yem kum kedi_kumu pil ampul mum çakmak kibrit saksı çiçek'};
 // Ürün: [bir evde ortalama tüketim günü (tahmin), taze kalma günü]. Taze kalma süreleri üniversite yayım servislerinin
 // saklama tablolarından (Vermont, Texas A&M, Ohio State vb.). Paketli ve dondurulabilen ürünlere bozulma sınırı konmaz.
 const LIFE={domates:[6,5],salatalık:[6,7],biber:[7,7],patlıcan:[7,7],kabak:[5,3],marul:[6,7],ıspanak:[3,3],maydanoz:[5,3],dereotu:[5,3],nane:[5,3],roka:[4,3],'taze soğan':[5,5],soğan:[18,28],patates:[14,14],havuç:[12,14],brokoli:[5,5],karnabahar:[5,5],lahana:[10,14],mantar:[4,3],muz:[5,5],çilek:[3,3],üzüm:[5,7],şeftali:[5,5],kayısı:[5,5],armut:[7,5],elma:[9,30],portakal:[9,14],mandalina:[7,14],limon:[12,14],
@@ -183,9 +184,18 @@ const big=v=>{const [a,b]=nf.format(Math.abs(num(v))).split(',');return `<div cl
 const D={items:new Map,trips:new Map,budgets:new Map,snooze:new Map,receipts:new Map};
 let db,sample,assets,user,me=null,names={},ready=false,canWrite=true,aiOff=false,imgLim=null,tab='liste',month=today().slice(0,7),sheet=null,photos=[],ctl=null,busy=false,readNo=0;
 const trips=()=>[...D.trips].map(([id,t])=>({id,...t,items:Array.isArray(t.items)?t.items:[]})).sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.at)-num(a.at));
-const catOf=n=>{const k=key(n);for(const t of trips())for(const i of t.items)if(key(i.name)===k&&CATS.includes(i.cat))return i.cat;
- const ws=k.split(' ');if(/^(donmuş|dondurulmuş|donuk)/.test(k))return 'Dondurulmuş';if(/püre|sosu|turşu/.test(k))return 'Temel gıda';if(/kağıd|deterjan|bulaşık|çamaşır|tuvalet/.test(k))return 'Temizlik';if(/diş|şampuan/.test(k))return 'Kişisel bakım';
- let hit='Diğer',len=0;for(const c in WORDS)for(const w of WORDS[c].split(' '))if(w.length>len&&ws.some(x=>x===w||w.length>3&&x.startsWith(w)))hit=c,len=w.length;return hit};
+// Türkçe karakter kullanmadan yazılanlar da ("kirmizi et") tanınsın diye harfler sadeleştirilir
+const fold=s=>key(s).replace(/[çğıöşüâîû]/g,c=>'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]);
+const CATW=new Map;for(const c in WORDS)for(const w of WORDS[c].split(' ')){const k=fold(w.replace(/_/g,' '));if(!CATW.has(k))CATW.set(k,c)}
+function stem(t){if(CATW.has(t))return t;for(let c=t.length-1;c>1&&t.length-c<=5;c--){const e=t.slice(c),r=t.slice(0,c);if(!/^(l[ae]r)?(s?[iu]|[iu]?m)?$/.test(e))continue;
+  for(const x of [r,r.replace(/g$/,'k').replace(/d$/,'t').replace(/b$/,'p')])if(CATW.has(x))return x}}
+// Asıl ürün sonda olduğu için sondan başa aranır: "domates salçası" salçadır, "kırmızı et" ettir
+function guess(n){const k=fold(n).replace(/\(.*?\)/g,' ').trim(),w=k.split(/[^a-z]+/).filter(Boolean);if(/\b(donmus|dondurulmus|donuk)\b/.test(fold(n)))return 'Dondurulmuş';
+ for(let e=w.length;e>0;e--)for(let m=Math.min(3,e);m>0;m--){const t=stem(w.slice(e-m,e).join(' '));if(t&&!(t==='et'&&w[0]==='eti'&&e===1))return CATW.get(t)}
+ let hit='Diğer',len=3;for(const [x,c] of CATW)if(x.length>len&&w.some(y=>y.startsWith(x)))hit=c,len=x.length;return hit}
+const catOf=n=>{const k=key(n);for(const t of trips())for(const i of t.items)if(key(i.name)===k&&CATS.includes(i.cat)&&i.cat!=='Diğer')return i.cat;return guess(n)};
+// Reyonu elle seçilmemiş "Diğer" kayıtları, sözlük genişledikçe kendiliğinden doğru reyona geçer
+const recat=i=>i.catSet||CATS.includes(i.cat)&&i.cat!=='Diğer'?i:{...i,cat:catOf(i.name)};
 const STORES=['Migros','Metro','Şok','Tahtakale','A101','BİM','CarrefourSA'];
 const BRANDS=['Pınar','Sütaş','İçim','Ülker','Torku','Eker','Danone','Sek','Tat','Tukaş','Yudum','Komili','Orkide','Filiz','Barilla','Nuh\'un Ankara','Ankara','Yayla','Reis','Duru','Çaykur','Doğuş','Lipton','Nescafe','Mehmet Efendi','Banvit','Namet','Fairy','Pril','Ariel','Omo','Persil','Bingo','Domestos','Solo','Selpak','Papia','Colgate','Sensodyne','Erikli','Hayat','Uludağ'];
 const wordIn=(t,w)=>(' '+key(t).replace(/[.,()\/-]+/g,' ')+' ').includes(' '+key(w)+' ');
@@ -351,13 +361,13 @@ async function read(){const no=++readNo,keep=sheet?.receipt,list=!!sheet?.list;i
  try{const cap_=Math.max(1,imgLim.maxCount||1),ph=photos.slice(0,cap_),per=Math.max(1,Math.floor(cap_/ph.length)),im=[];
   for(const p of ph){const full=list&&per>1;if(full)im.push(await shrink(p.b));im.push(...await bands(p.b,Math.min(full?per-1:per,6)))}if(no!==readNo)return;
   const r=await sample.json(list?listPrompt(im.length):prompt(im.length),{images:im,signal:sig,cache:false});if(no!==readNo)return;
-  if(list){const l=(Array.isArray(r?.urunler)?r.urunler:[]).slice(0,150).map(u=>({name:cap(u?.ad).slice(0,80),qty:String(u?.miktar??'').trim().slice(0,20),brand:cap(u?.marka).slice(0,40),store:u?.market?storeName(u.market):'',cat:CATS.includes(u?.kategori)?u.kategori:''})).filter(i=>i.name);
+  if(list){const l=(Array.isArray(r?.urunler)?r.urunler:[]).slice(0,150).map(u=>({name:cap(u?.ad).slice(0,80),qty:String(u?.miktar??'').trim().slice(0,20),brand:cap(u?.marka).slice(0,40),store:u?.market?storeName(u.market):'',cat:CATS.includes(u?.kategori)&&u.kategori!=='Diğer'?u.kategori:''})).filter(i=>i.name);
    const ask=(Array.isArray(r?.belirsiz)?r.belirsiz:[]).slice(0,20).map(x=>String(x??'').trim().slice(0,60)).filter(Boolean).map(g=>({g,v:''}));
    if(!l.length&&!ask.length)return open({k:'err',receipt:keep,list,msg:'Fotoğrafta alınacak ürün bulunamadı. Yazılar net görünsün.',retry:0});
    added=[];const ok=await addItems(l);if(no!==readNo)return;const ids=added;if(!ok&&l.length&&!ids.length)return open({k:'err',receipt:keep,list,msg:'Ürünler listeye kaydedilemedi. Tekrar deneyin.',retry:1});
    close();go('liste');if(ids.length)toast(`${ids.length} ürün listeye eklendi`,async()=>{for(const i of ids)await save(()=>db.doc('items/'+i).delete())});if(keep&&ok)await dropReceipt(keep);if(ask.length)open({k:'ask',ask,n:ids.length});return}
   if(!r||r.fis===false||!Array.isArray(r.urunler)||(!r.urunler.length&&!num(r.toplam)))return open({k:'err',receipt:keep,list,msg:'Fotoğrafta okunabilir bir fiş bulunamadı. Fişin tamamı ışıkta ve net görünsün.',retry:0});
-  const mk=storeName(r.market),items=r.urunler.slice(0,200).map(u=>({brand:cap(u?.marka).slice(0,40),name:cap(u?.ad).slice(0,80),qty:String(u?.miktar??'').slice(0,20),price:num(u?.tutar)?mStr(num(u.tutar)):'',cat:CATS.includes(u?.kategori)?u.kategori:catOf(u?.ad)})).filter(i=>i.name),ks=new Set(items.map(i=>key(i.name)));
+  const mk=storeName(r.market),items=r.urunler.slice(0,200).map(u=>({brand:cap(u?.marka).slice(0,40),name:cap(u?.ad).slice(0,80),qty:String(u?.miktar??'').slice(0,20),price:num(u?.tutar)?mStr(num(u.tutar)):'',cat:CATS.includes(u?.kategori)&&u.kategori!=='Diğer'?u.kategori:catOf(u?.ad)})).filter(i=>i.name),ks=new Set(items.map(i=>key(i.name)));
   open(newTrip({store:mk,date:okDate(r.tarih)&&r.tarih<=today()?r.tarih:today(),total:num(r.toplam)?mStr(num(r.toplam)):'',items,read:true,partial:r.eksik===true||!okDate(r.tarih)||!num(r.toplam)||items.some(i=>!i.price),receipt:keep,drop:[...D.items].filter(([,i])=>i.done||ks.has(key(i.name))&&(!i.store||key(i.store)===key(mk))).map(([id])=>id)}))
  }catch(e){if(no!==readNo||e?.code==='cancelled')return;console.warn(e?.code||e);
   if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e?.code)){aiOff=true;draw();return open({k:'err',receipt:keep,list,msg:'Bu hesapta fotoğraf okuma açılamadı ya da izin verilmedi. Sayfayı yenileyip tekrar izin verebilirsiniz.',retry:0})}
@@ -395,8 +405,8 @@ mkset:async b=>{const s=sheet;if(await save(()=>db.doc('items/'+s.id).update({st
 mkother:async()=>{const s=sheet;if(!s.other.trim())return toast('Market adını yazın');if(await save(()=>db.doc('items/'+s.id).update({store:storeName(s.other)})))close()},
 shop:b=>{shop=b.dataset.k;draw()},
 tick:async b=>{const i=D.items.get(b.dataset.id);if(i)await save(()=>db.doc('items/'+b.dataset.id).update({done:!i.done}))},
-edit:b=>{const i=D.items.get(b.dataset.id);if(i)open({k:'item',id:b.dataset.id,brand:i.brand||'',store:i.store||'',name:i.name,qty:i.qty||'',cat:i.cat})},
-isave:async()=>{const s=sheet;if(!s.name.trim())return toast('Ürün adı boş olamaz');if(await save(()=>db.doc('items/'+s.id).update({name:cap(s.name).slice(0,80),brand:cap(s.brand).slice(0,40),store:s.store.trim()?storeName(s.store):'',qty:s.qty.trim(),cat:s.cat})))close()},
+edit:b=>{const i=D.items.get(b.dataset.id);if(i)open({k:'item',id:b.dataset.id,brand:i.brand||'',store:i.store||'',name:i.name,qty:i.qty||'',cat:i.cat,was:[i.name,i.cat]})},
+isave:async()=>{const s=sheet;if(!s.name.trim())return toast('Ürün adı boş olamaz');if(await save(()=>db.doc('items/'+s.id).update({name:cap(s.name).slice(0,80),brand:cap(s.brand).slice(0,40),store:s.store.trim()?storeName(s.store):'',qty:s.qty.trim(),...(s.cat!==s.was?.[1]?{cat:s.cat,catSet:true}:!D.items.get(s.id)?.catSet&&key(s.name)!==key(s.was[0])?{cat:catOf(s.name)}:{cat:s.cat})})))close()},
 ddel:async()=>{const id=sheet.id,i=D.items.get(id);if(i&&await save(()=>db.doc('items/'+id).delete())){close();toast(i.name+' silindi',()=>save(()=>db.doc('items/'+id).set({...i})))}},
 hadd:async b=>{const h=hints().find(x=>x.k===b.dataset.k);if(h&&await addItems([{name:h.name,cat:h.cat}]))toast(h.name+' listeye eklendi')},
 hsnz:async b=>{const h=hints().find(x=>x.k===b.dataset.k);if(!h)return;const n=Math.max(2,Math.round(h.every*.4)),p='snooze/'+hex(h.k);if(await save(()=>db.doc(p).set({name:h.name,until:plus(today(),n)})))toast(`${n} gün sonra yeniden sorulur`,()=>save(()=>db.doc(p).delete()))},
@@ -432,7 +442,7 @@ async function connect(){const c=window.platform;if(!c?.use)return say('Uygulama
  me=await user?.id?.()??null;
  if(user&&await user.canEdit()===false){clearTimeout(slow);return say('Bu hesap yalnızca görüntüleyebiliyor. Uygulamanın sahibinden sizi Düzenleyici (Editor) olarak davet etmesini isteyin.',1)}
  const got=new Set,cols=Object.keys(D);
- for(const k of cols)db.collection(k).onSnapshot(q=>{D[k]=new Map(q.docs.map(d=>[d.id,d.data()]));if(!q.metadata.fromCache){got.add(k);if(got.size===cols.length&&!ready){ready=true;clearTimeout(slow);say('');setTimeout(takeIn)}}draw();if(k==='items'||k==='trips')nameUp()},e=>{clearTimeout(slow);ready=false;console.warn(k,e.code);say('Ortak verilerle bağlantı kesildi. Sayfayı yenileyin.',1)})}
+ for(const k of cols)db.collection(k).onSnapshot(q=>{D[k]=new Map(q.docs.map(d=>[d.id,k==='items'?recat(d.data()):d.data()]));if(!q.metadata.fromCache){got.add(k);if(got.size===cols.length&&!ready){ready=true;clearTimeout(slow);say('');setTimeout(takeIn)}}draw();if(k==='items'||k==='trips')nameUp()},e=>{clearTimeout(slow);ready=false;console.warn(k,e.code);say('Ortak verilerle bağlantı kesildi. Sayfayı yenileyin.',1)})}
 let day=today();setInterval(()=>{if(day!==today()){if(month===day.slice(0,7))month=today().slice(0,7);day=today();draw()}},60000);
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
