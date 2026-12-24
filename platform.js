@@ -165,7 +165,7 @@ async function boot() {
           ['Kapat', () => gate.remove(), 'sec']], '<label>Kopyalanan metin<input id="gimp" autocomplete="off"></label>'), 'sec'],
         ['Kapat', () => gate.remove(), 'sec'],
         ['Çıkış yap', () => U.signOut(auth), 'txt'],
-      ], `<label>Fotoğraf okuma anahtarı (Gemini)<input id="gkey" type="password" autocomplete="off"></label><p class="sub">${has ? 'Bir anahtar kayıtlı. Yenisini yazarsanız değişir.' : 'Fiş ve liste fotoğraflarını okumak için gerekir.'} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit">Ücretsiz anahtar al</a>. Ücretsiz anahtarda Google, gönderilen fotoğrafları ürünlerini geliştirmek için kullanabilir.</p>`);
+      ], `<label>Yapay zekâ anahtarı (Gemini)<input id="gkey" type="password" autocomplete="off"></label><p class="sub">${has ? 'Bir anahtar kayıtlı. Yenisini yazarsanız değişir.' : 'Fiş okumak ve yemek önermek için gerekir.'} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit">Ücretsiz anahtar al</a>. Ücretsiz anahtarda Google, gönderilen fotoğrafları ve beslenme programlarını ürünlerini geliştirmek için kullanabilir.</p>`);
     };
   }
 }
