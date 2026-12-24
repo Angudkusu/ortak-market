@@ -1,6 +1,6 @@
 /* Çevrimdışı açılış. Yeni sürümde VERSION artırılır.
    Uygulama dosyaları önce ağdan denenir, ağ yoksa önbellekten gelir. */
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = 'ortak-market-' + VERSION;
 const CORE = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './vendor/firebase-app.js', './vendor/firebase-auth.js', './vendor/firebase-firestore.js'];
