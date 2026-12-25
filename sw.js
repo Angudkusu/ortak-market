@@ -1,9 +1,10 @@
 /* Çevrimdışı açılış. Yeni sürümde VERSION artırılır.
    Uygulama dosyaları önce ağdan denenir, ağ yoksa önbellekten gelir. */
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = 'ortak-market-' + VERSION;
 const CORE = ['./', './index.html', './platform.js', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './vendor/firebase-app.js', './vendor/firebase-auth.js', './vendor/firebase-firestore.js'];
+  './icons/icon-192.png', './vendor/firebase-app.js', './vendor/firebase-auth.js', './vendor/firebase-firestore.js',
+  './vendor/fonts.css', './vendor/figtree-latin.woff2', './vendor/figtree-latin-ext.woff2', './vendor/barlow-latin.woff2', './vendor/barlow-latin-ext.woff2'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

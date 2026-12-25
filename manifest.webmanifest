@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#3a1540",
-  "theme_color": "#3a1540",
+  "background_color": "#1d1124",
+  "theme_color": "#4c1c5a",
   "share_target": {
     "action": "./gelen",
     "method": "POST",
