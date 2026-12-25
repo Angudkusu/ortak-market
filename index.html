@@ -270,11 +270,12 @@ function hints(){const open=new Set([...D.items.values()].map(i=>key(i.name))),o
 
 /* ---- yemek: evde olanlar, beslenme programları, öneriler ---- */
 const FOOD=CATS.slice(0,8);
-const HOMEC=CATS.slice(0,-1);
-function atHome(all){const m=new Map,put=(name,cat,x)=>{const c=HOMEC.includes(cat)?cat:guess(name);if((all?HOMEC:FOOD).includes(c))m.set(key(name),{name,cat:c,...x})};
+// Başlangıç envanteri: 24-25 Aralık 2026'da girilen fişler, tarihi eski olsa da 24 Aralık'ta alınmış sayılır
+const FIRST=['2026-12-23T21:00Z','2026-12-25T04:30Z'].map(Date.parse),FIRSTDAY='2026-12-24';
+function atHome(all){const m=new Map,put=(name,cat,x)=>{const c=CATS.includes(cat)&&cat!=='Diğer'?cat:guess(name);if(all||FOOD.includes(c))m.set(key(name),{name,cat:c,...x})};
  const need=new Set([...D.items.values()].filter(i=>!i.done).map(i=>key(i.name)));
  for(const h of buys()){const p=D.pantry.get(hex(h.k)),sz=D.snooze.get(hex(h.k));if(p&&num(p.at)>h.at||need.has(h.k))continue;
-  const every=h.every||(['Temel gıda','Dondurulmuş','Temizlik','Kişisel bakım'].includes(h.cat)?45:10);if(h.since<=every||sz&&String(sz.until)>today())put(h.name,h.cat,h.every?{left:Math.max(0,Math.ceil(h.every-h.since)),spoil:h.spoil}:{})}
+  const every=h.every||(['Temel gıda','Dondurulmuş','Temizlik','Kişisel bakım'].includes(h.cat)?45:10);const since=h.at>=FIRST[0]&&h.at<=FIRST[1]?Math.min(h.since,dn(today())-dn(FIRSTDAY)):h.since;if(since<=every||sz&&String(sz.until)>today())put(h.name,h.cat,h.every?{left:Math.max(0,Math.ceil(h.every-since)),spoil:h.spoil}:{})}
  for(const p of D.pantry.values()){const k=key(p.name),last=trips().find(t=>t.items.some(i=>key(i.name)===k));if(!p.have||last&&num(last.at)>num(p.at))continue;const g=guess(p.name),c=g==='Diğer'?'Temel gıda':g,[use,fresh]=life(k,c),age=(Date.now()-num(p.at))/864e5,lim=fresh||use||30;
   if(age<lim)put(p.name,c,fresh||use?{left:Math.ceil(lim-age),spoil:!!fresh}:{})}
  for(const i of D.items.values())if(i.done)put(i.name,i.cat);
@@ -283,14 +284,14 @@ function atHome(all){const m=new Map,put=(name,cat,x)=>{const c=HOMEC.includes(c
 const PLACES={don:'Dondurucu',buz:'Buzdolabı',kiler:'Kuru gıda dolabı',temiz:'Temizlik dolabı'};
 const DRY=/^(patates|(kuru |kırmızı )?soğan|sarımsak|muz|kestane)|(^| )(bal|balı|pekmez|tahin|helva|reçel|reçeli|nutella|ezmesi|gevreği|granola|müsli)$|konserve/,COLD=/(^| )(mayonez|ketçap|ayran|yufka|milföy|çiğ köfte|taze maya)$/;
 const JARS=/(^| )(un|unu|pirinç|bulgur|mercimek|nohut|fasulye|şeker|tuz|irmik|kinoa|yulaf|barbunya|börülce|nişasta|baharat|karabiber|pul biber|kimyon|kekik|nane|sumak|tarçın|kakao|çay|kahve|kahvesi|salça|salçası|turşu|turşusu|reçel|reçeli|bal|balı|makarna|şehriye|kuskus)$/;
-const placeOf=x=>{const p=D.pantry.get(hex(key(x.name)))?.place;if(PLACES[p])return p;const k=key(x.name);return x.cat==='Dondurulmuş'?'don':['Temizlik','Kişisel bakım'].includes(x.cat)?'temiz':COLD.test(k)?'buz':DRY.test(k)||['Temel gıda','Fırın','Atıştırmalık','İçecek'].includes(x.cat)?'kiler':'buz'};
+const placeOf=x=>{const p=D.pantry.get(hex(key(x.name)))?.place;if(PLACES[p])return p;const k=key(x.name);return x.cat==='Dondurulmuş'?'don':['Temizlik','Kişisel bakım'].includes(x.cat)?'temiz':COLD.test(k)?'buz':DRY.test(k)||['Diğer','Temel gıda','Fırın','Atıştırmalık','İçecek'].includes(x.cat)?'kiler':'buz'};
 function rCab(){const all=atHome(true).map(x=>({...x,p:placeOf(x)})),food=all.filter(x=>FOOD.includes(x.cat)).length;$('homen').textContent=food?`Evde ${food} yiyecek var, Dolabım'a bak`:'Evdekileri Dolabım\'a ekleyin';
  const shelf=(t,l,c='')=>l.length?`<div class="shelf ${c}"><h3>${t}</h3><ul>${l.map(x=>{const e=ico(x.name,x.cat),soon=x.left<=2;return `<li><button data-a="thing" data-n="${esc(x.name)}" data-c="${esc(x.cat)}" aria-label="${esc(x.name)}${soon?x.spoil?', bozulmadan kullanın':', azalmış olabilir':''}"><span class="nm"><span>${esc(x.name)}</span></span>${JARS.test(key(x.name))&&x.p==='kiler'?`<span class="jar">${e}</span>`:e}${soon?`<i>${x.spoil?'Önce bu':'Azaldı'}</i>`:''}</button></li>`}).join('')}</ul></div>`:'';
  const at=(p,f=()=>1)=>all.filter(x=>x.p===p&&f(x)),veg=x=>x.cat==='Meyve sebze',meat=x=>x.cat==='Et, tavuk, balık';
  const unit=(c,t,o)=>`<div class="unit ${c}"><h2>${t}</h2>${o||'<div class="shelf"><p>Şimdilik boş.</p></div>'}</div>`;
  const T=at('temiz');
  $('cab').innerHTML=unit('buz','Buzdolabı',shelf('Dondurucu',at('don'),'don')+shelf('Süt ve kahvaltılık',at('buz',x=>!veg(x)&&!meat(x)))+shelf('Et, tavuk, balık',at('buz',meat))+shelf('Sebzelik',at('buz',veg),'cek'))
-  +unit('kiler','Kuru gıda dolabı',shelf('Bakliyat ve temel gıda',at('kiler',x=>!['Fırın','Atıştırmalık','İçecek'].includes(x.cat)&&!veg(x)))+shelf('Ekmek ve atıştırmalık',at('kiler',x=>['Fırın','Atıştırmalık'].includes(x.cat)))+shelf('İçecek',at('kiler',x=>x.cat==='İçecek'))+shelf('Sepet',at('kiler',veg)))
+  +unit('kiler','Kuru gıda dolabı',shelf('Bakliyat ve temel gıda',at('kiler',x=>!['Fırın','Atıştırmalık','İçecek','Diğer'].includes(x.cat)&&!veg(x)))+shelf('Ekmek ve atıştırmalık',at('kiler',x=>['Fırın','Atıştırmalık'].includes(x.cat)))+shelf('İçecek',at('kiler',x=>x.cat==='İçecek'))+shelf('Sepet',at('kiler',veg))+shelf('Diğer',at('kiler',x=>x.cat==='Diğer')))
   +(T.length?unit('temiz','Temizlik dolabı',shelf('Temizlik ve bakım',T)):'')}
 const setHome=(name,have)=>save(()=>db.doc('pantry/'+hex(key(name))).set({...D.pantry.get(hex(key(name))),name:cap(name).slice(0,80),have,at:Date.now()}));
 const people=()=>[...D.diets].map(([id,d])=>({id,...d})).sort((a,b)=>num(a.at)-num(b.at));
