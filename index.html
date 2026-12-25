@@ -186,6 +186,7 @@ const cap=s=>{s=String(s??'').trim();return s.charAt(0).toLocaleUpperCase('tr')+
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),today=()=>ymd(new Date());
 const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s+'T00:00Z').toISOString().slice(0,10)===s;
 const dn=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5,plus=(s,n)=>new Date((dn(s)+n)*864e5).toISOString().slice(0,10);
+const monday=d=>plus(d,-((dn(d)+3)%7));
 const mAdd=(m,n)=>{const d=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+n,1));return d.toISOString().slice(0,7)};
 const mName=m=>new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00Z'));
 const dName=s=>okDate(s)?new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',weekday:'short',timeZone:'UTC'}).format(new Date(s+'T00:00Z')):'Tarihsiz';
@@ -197,7 +198,7 @@ const mStr=v=>v===''||v==null?'':nf.format(num(v)).replace(/\./g,'');
 const big=v=>{const [a,b]=nf.format(Math.abs(num(v))).split(',');return `<div class="num">${num(v)<0?'−':''}${a}<sup>,${b} TL</sup></div>`};
 
 const D={items:new Map,trips:new Map,budgets:new Map,snooze:new Map,receipts:new Map,pantry:new Map,diets:new Map,meals:new Map};
-let db,sample,assets,user,me=null,names={},ready=false,canWrite=true,aiOff=false,imgLim=null,tab='liste',month=today().slice(0,7),sheet=null,photos=[],ctl=null,busy=false,readNo=0;
+let db,sample,assets,user,me=null,names={},ready=false,canWrite=true,aiOff=false,imgLim=null,tab='liste',month=today().slice(0,7),week=monday(today()),per='hafta',sheet=null,photos=[],ctl=null,busy=false,readNo=0;
 const trips=()=>[...D.trips].map(([id,t])=>({id,...t,items:Array.isArray(t.items)?t.items:[]})).sort((a,b)=>String(b.date).localeCompare(String(a.date))||num(b.at)-num(a.at));
 // Türkçe karakter kullanmadan yazılanlar da ("kirmizi et") tanınsın diye harfler sadeleştirilir
 const fold=s=>key(s).replace(/[çğıöşüâîû]/g,c=>'cgiosuaiu'['çğıöşüâîû'.indexOf(c)]);
@@ -224,7 +225,9 @@ function pick(name){let brand='',store='';const cut=(n,w)=>{const a=n.split(/\s+
 const n3=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:3}),qText=q=>n3.format(q.v)+' '+q.u;
 const unitP=(price,q)=>{q=qty(q);return q&&num(price)>0?`${tl(price/q.v)}/${q.u}`:''};
 // Ay içinde ürün başına toplam miktar, tutar ve ortalama birim fiyat
-function products(m){const by=new Map;for(const t of trips())if(String(t.date).startsWith(m))for(const i of t.items){const k=key(i.name);if(!k)continue;if(!by.has(k))by.set(k,{name:i.name,sum:0,q:{},paid:{},bare:0});const p=by.get(k),q=qty(i.qty),v=num(i.price);p.sum+=v;if(q){p.q[q.u]=(p.q[q.u]||0)+q.v;if(v>0){const a=p.paid[q.u]??={s:0,v:0};a.s+=v;a.v+=q.v}}}
+// p: "2026-12" gibi bir ay ya da [ilk gün, son gün]
+const inP=(t,p)=>Array.isArray(p)?String(t.date)>=p[0]&&String(t.date)<=p[1]:String(t.date).startsWith(p);
+function products(m){const by=new Map;for(const t of trips())if(inP(t,m))for(const i of t.items){const k=key(i.name);if(!k)continue;if(!by.has(k))by.set(k,{name:i.name,sum:0,q:{},paid:{},bare:0});const p=by.get(k),q=qty(i.qty),v=num(i.price);p.sum+=v;if(q){p.q[q.u]=(p.q[q.u]||0)+q.v;if(v>0){const a=p.paid[q.u]??={s:0,v:0};a.s+=v;a.v+=q.v}}}
  return[...by.values()].sort((a,b)=>b.sum-a.sum)}
 let allP=false,shop='';
 const who=id=>!id?'':id===me?'Sen':names[id]||'Eşin';
@@ -308,7 +311,7 @@ async function addLack(l){const ids=[];await addItems(l.map(i=>({name:i.name,qty
 /* ---- ay hesabı ---- */
 function split(t){const c={};let s=0;for(const i of t.items){const k=CATS.includes(i.cat)?i.cat:'Diğer';c[k]=(c[k]||0)+num(i.price);s+=num(i.price)}
  const tot=num(t.total);if(s>tot&&s>0)for(const k in c)c[k]*=tot/s;else if(tot>s)c['Diğer']=(c['Diğer']||0)+tot-s;return c}
-function sum(m){const r={total:0,cats:{},n:0};for(const t of trips())if(String(t.date).startsWith(m)){r.n++;r.total+=num(t.total);const c=split(t);for(const k in c)r.cats[k]=(r.cats[k]||0)+c[k]}return r}
+function sum(m){const r={total:0,cats:{},n:0};for(const t of trips())if(inP(t,m)){r.n++;r.total+=num(t.total);const c=split(t);for(const k in c)r.cats[k]=(r.cats[k]||0)+c[k]}return r}
 const budget=m=>{const k=[...D.budgets.keys()].filter(x=>x<=m).sort().pop();return k?D.budgets.get(k):null};
 function suggest(){const cur=today().slice(0,7),ms=[1,2,3].map(n=>mAdd(cur,-n)).map(sum).filter(x=>x.n);let base,why;
  if(ms.length){base={total:0,cats:{}};for(const x of ms){base.total+=x.total/ms.length;for(const k in x.cats)base.cats[k]=(base.cats[k]||0)+x.cats[k]/ms.length}why=ms.length>1?`Son ${ms.length} ayın ortalamasına göre`:'Geçen ayki harcamanıza göre'}
@@ -339,12 +342,21 @@ function rBudget(){const b=budget(month),s=sum(month),cur=today().slice(0,7),sg=
  const cs=CATS.filter(c=>num(b?.cats?.[c])||s.cats[c]),mx=Math.max(1,...cs.map(c=>num(s.cats[c])));
  if(cs.length)o+=`<div class="sect"><h2>Reyonlara göre</h2>${cs.map(c=>{const v=num(s.cats[c]),l=num(b?.cats?.[c]);return `<div class="br ${l&&v>l?'o':''}"><div><span class="sm">${pic(CICO[c]||'🛒')}${esc(c)}</span><span class="v">${tl0(v)}${l?` / ${tl0(l)}${v>l?', aşıldı':''}`:''}</span></div><div class="t"><i style="width:${Math.min(100,v/(l||mx)*100)}%"></i></div></div>`}).join('')}</div>`;
  $('v-butce').innerHTML=o}
-function rSpend(){const s=sum(month),ts=trips().filter(t=>String(t.date).startsWith(month)),op=new Set([...document.querySelectorAll('#v-harcama details[open]')].map(d=>d.dataset.id));
- let o=monNav()+`<div class="tag"><p class="cap">Toplam harcama</p>${big(s.total)}<div class="ft" style="margin:0"><span>${s.n} alışveriş</span>${s.n?`<span>Ortalama ${tl0(s.total/s.n)}</span>`:''}</div></div>`;
- const ms=[5,4,3,2,1,0].map(n=>mAdd(month,-n)).map(m=>({m,v:sum(m).total})),mx=Math.max(1,...ms.map(x=>x.v));
- o+=ts.length?`<div class="sect"><h2>Alışverişler</h2>${ts.map(t=>`<details data-id="${esc(t.id)}" ${op.has(t.id)?'open':''}><summary><div>${esc(t.store||'Market')}<div class="sub">${esc(dName(t.date))}${t.items.length?`, ${t.items.length} ürün`:''}${t.by?`, ${esc(who(t.by))}`:''}</div></div><span class="num">${tl(t.total)}</span></summary><div class="in"><ul>${t.items.map(i=>`<li><span class="sm">${ico(i.name,i.cat)}${esc(i.name)}${i.brand||i.qty?` <span class="sub">${esc([i.brand,i.qty,unitP(i.price,i.qty)].filter(Boolean).join(', '))}</span>`:''}</span><span>${num(i.price)?tl(i.price):''}</span></li>`).join('')}</ul><div class="row"><button class="sec" data-a="tedit" data-id="${esc(t.id)}">Düzenle</button><button class="txt" data-a="tdel" data-id="${esc(t.id)}">Sil</button></div></div></details>`).join('')}</div>`:'<div class="empty"><h2>Bu ay kayıt yok</h2><p>Fiş ekle düğmesiyle fişin fotoğrafını çekin veya tutarı elle girin.</p></div>';
- const pr=products(month);if(pr.length)o+=`<div class="sect"><h2>Ürünlere göre</h2><ul>${(allP?pr:pr.slice(0,10)).map(p=>{const u=Object.entries(p.q).map(([u,v])=>qText({u,v})),a=Object.entries(p.paid).map(([u,x])=>`${tl(x.s/x.v)}/${u}`);return `<li class="br"><div style="margin:0"><span class="sm">${ico(p.name,p.cat)}${esc(p.name)}<span class="sub" style="display:block">${u.length?`${esc(u.join(' + '))}${a.length?`, ortalama ${esc(a.join(', '))}`:''}`:'Miktar girilmemiş'}</span></span><span class="v" style="white-space:nowrap">${p.sum?tl(p.sum):''}</span></div></li>`}).join('')}</ul>${pr.length>10?`<button class="txt" data-a="allp">${allP?'Daha az göster':`Tümünü göster (${pr.length})`}</button>`:''}</div>`;
- if(ms.filter(x=>x.v).length>1)o+=`<div class="sect"><h2>Son altı ay</h2>${ms.map(x=>`<div class="br"><div><span>${esc(mName(x.m))}</span><span class="v">${tl0(x.v)}</span></div><div class="t"><i style="width:${x.v/mx*100}%"></i></div></div>`).join('')}</div>`;
+const dShort=(d,y)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',...(y?{year:'numeric'}:{}),timeZone:'UTC'}).format(new Date(d+'T00:00Z'));
+const wName=(a,y)=>{const b=plus(a,6);return (a.slice(0,7)===b.slice(0,7)?String(+a.slice(8)):dShort(a))+' – '+dShort(b,y)};
+// Seçili hafta veya ay; n=-1 bir önceki
+const period=(n=0)=>{if(per==='hafta'){const a=plus(week,7*n);return[a,plus(a,6)]}const m=mAdd(month,n);return[m+'-01',plus(mAdd(m,1)+'-01',-1)]};
+function rSpend(){const wk=per==='hafta',P=period(),t0=today(),now=P[0]<=t0&&t0<=P[1],s=sum(P),ts=trips().filter(t=>inP(t,P)),op=new Set([...document.querySelectorAll('#v-harcama details[open]')].map(d=>d.dataset.id));
+ let o=`<div class="pk"><button class="sec" data-a="per" data-v="hafta" aria-pressed="${wk}">Haftalık</button><button class="sec" data-a="per" data-v="ay" aria-pressed="${!wk}">Aylık</button></div>`+(wk?`<div class="mon"><button class="sec" data-a="wk" data-n="-7" aria-label="Önceki hafta">‹</button><h2>${esc(wName(week))}</h2><button class="sec" data-a="wk" data-n="7" aria-label="Sonraki hafta" ${P[1]>=t0?'disabled':''}>›</button></div>`:monNav());
+ // Süren dönem, öncekinin aynı gününe kadar olan kısmıyla karşılaştırılır
+ const Q=period(-1),pEnd=now?[Q[1],plus(Q[0],dn(t0)-dn(P[0]))].sort()[0]:Q[1],q=sum([Q[0],pEnd]),df=Math.round(s.total-q.total),pn=wk?'hafta':'ay';
+ const cmp=!q.n?'':(now?`Geçen ${pn} bugüne kadar harcanan`:`Önceki ${pn}`)+(df?`dan ${tl0(Math.abs(df))} ${df>0?'fazla':'az'}`:now?'la aynı':' ile aynı');
+ o+=`<div class="tag"><p class="cap">${now?`Bu ${pn} harcanan`:'Toplam harcama'}</p>${big(s.total)}${cmp?`<p class="cap" style="margin-bottom:8px">${cmp}</p>`:''}<div class="ft" style="margin:0"><span>${s.n} alışveriş</span>${s.n?`<span>Ortalama ${tl0(s.total/s.n)}</span>`:''}</div></div>`;
+ const ms=[5,4,3,2,1,0].map(n=>{const p=period(-n);return{m:wk?wName(p[0]):mName(p[0].slice(0,7)),v:sum(p).total}}),mx=Math.max(1,...ms.map(x=>x.v));
+ if(wk&&ts.length){const cs=CATS.filter(c=>s.cats[c]).sort((a,b)=>s.cats[b]-s.cats[a]),top=Math.max(1,...cs.map(c=>s.cats[c]));o+=`<div class="sect"><h2>Reyonlara göre</h2>${cs.map(c=>`<div class="br"><div><span class="sm">${pic(CICO[c]||'🛒')}${esc(c)}</span><span class="v">${tl0(s.cats[c])}</span></div><div class="t"><i style="width:${s.cats[c]/top*100}%"></i></div></div>`).join('')}</div>`}
+ o+=ts.length?`<div class="sect"><h2>Alışverişler</h2>${ts.map(t=>`<details data-id="${esc(t.id)}" ${op.has(t.id)?'open':''}><summary><div>${esc(t.store||'Market')}<div class="sub">${esc(dName(t.date))}${t.items.length?`, ${t.items.length} ürün`:''}${t.by?`, ${esc(who(t.by))}`:''}</div></div><span class="num">${tl(t.total)}</span></summary><div class="in"><ul>${t.items.map(i=>`<li><span class="sm">${ico(i.name,i.cat)}${esc(i.name)}${i.brand||i.qty?` <span class="sub">${esc([i.brand,i.qty,unitP(i.price,i.qty)].filter(Boolean).join(', '))}</span>`:''}</span><span>${num(i.price)?tl(i.price):''}</span></li>`).join('')}</ul><div class="row"><button class="sec" data-a="tedit" data-id="${esc(t.id)}">Düzenle</button><button class="txt" data-a="tdel" data-id="${esc(t.id)}">Sil</button></div></div></details>`).join('')}</div>`:`<div class="empty"><h2>Bu ${pn} kayıt yok</h2><p>Fiş ekle düğmesiyle fişin fotoğrafını çekin veya tutarı elle girin.</p></div>`;
+ const pr=products(P);if(pr.length)o+=`<div class="sect"><h2>Ürünlere göre</h2><ul>${(allP?pr:pr.slice(0,10)).map(p=>{const u=Object.entries(p.q).map(([u,v])=>qText({u,v})),a=Object.entries(p.paid).map(([u,x])=>`${tl(x.s/x.v)}/${u}`);return `<li class="br"><div style="margin:0"><span class="sm">${ico(p.name,p.cat)}${esc(p.name)}<span class="sub" style="display:block">${u.length?`${esc(u.join(' + '))}${a.length?`, ortalama ${esc(a.join(', '))}`:''}`:'Miktar girilmemiş'}</span></span><span class="v" style="white-space:nowrap">${p.sum?tl(p.sum):''}</span></div></li>`}).join('')}</ul>${pr.length>10?`<button class="txt" data-a="allp">${allP?'Daha az göster':`Tümünü göster (${pr.length})`}</button>`:''}</div>`;
+ if(ms.filter(x=>x.v).length>1)o+=`<div class="sect"><h2>${now?'Son':'Buraya kadar'} altı ${pn}</h2>${ms.map(x=>`<div class="br"><div><span>${esc(x.m)}</span><span class="v">${tl0(x.v)}</span></div><div class="t"><i style="width:${x.v/mx*100}%"></i></div></div>`).join('')}</div>`;
  if(ready)o+='<button class="txt" data-a="copyall">Tüm kayıtları kopyala (yedek)</button>';
  $('v-harcama').innerHTML=o}
 function rPend(){const n=D.receipts.size;$('pend').innerHTML=n?`<div class="note"><p>${n} fotoğraf okunmayı bekliyor.${canRead()?'':' Fotoğraf okuma açık olan telefonda okunacak.'}</p>${canRead()?'<button class="txt" data-a="rnext" style="padding-left:0">Sıradakini oku</button>':''}</div>`:''}
@@ -487,7 +499,7 @@ mdel:async b=>{const id=b.dataset.id,d=D.meals.get(id);if(d&&await save(()=>db.d
 ydel:async b=>{const d=D.meals.get('day');if(!d)return;const l=d.dishes.filter((_,n)=>n!==+b.dataset.id),x=d.dishes[+b.dataset.id];if(await save(()=>l.length?db.doc('meals/day').update({dishes:l}):db.doc('meals/day').delete()))toast(x.name+' silindi',()=>save(()=>db.doc('meals/day').set(d)))},
 ddrop:async b=>{const id=b.dataset.id||sheet.id,d=D.diets.get(id);if(d&&await save(()=>db.doc('diets/'+id).delete())){close();toast('Program silindi',()=>save(()=>db.doc('diets/'+id).set(d)))}},
 tab:b=>{go(b.dataset.v);try{location.hash=b.dataset.v}catch{}},
-mon:b=>{month=mAdd(month,+b.dataset.n);draw()},
+mon:b=>{month=mAdd(month,+b.dataset.n);draw()},wk:b=>{week=plus(week,+b.dataset.n);draw()},per:b=>{per=b.dataset.v;try{localStorage.setItem('market-donem',per)}catch{}draw()},
 scan:()=>open({k:'scan'}),allp:()=>{allP=!allP;draw()},allh:()=>{allH=!allH;draw()},copyall:async()=>{const d={};for(const k of ['items','trips','budgets','snooze'])d[k]=Object.fromEntries(D[k]);const t=JSON.stringify({ortakMarket:1,me,data:d});try{await navigator.clipboard.writeText(t);toast('Kayıtlar kopyalandı')}catch{open({k:'copy',t})}},scanlist:()=>open({k:'scan',list:true}),paste,cam:()=>$('cam').click(),gal:()=>$('gal').click(),close:()=>{if(!busy)close()},read,queue,rnext:next,
 again:()=>{photos.forEach(p=>URL.revokeObjectURL(p.u));photos=[];open({k:'scan',receipt:sheet?.receipt,list:!!sheet?.list})},
 manual:()=>open(newTrip({receipt:sheet?.receipt})),
@@ -510,7 +522,7 @@ tdel:async b=>{const id=b.dataset.id,t=D.trips.get(id);if(t&&await save(()=>db.d
 tsave:async()=>{if(busy)return;const s=sheet;const items=s.items.filter(i=>i.name.trim()).map(i=>({name:cap(i.name).slice(0,80),brand:cap(i.brand).slice(0,40),qty:/^\d+([.,]\d+)?$/.test(String(i.qty).trim())?String(i.qty).trim()+' adet':String(i.qty).trim(),price:money(i.price)||0,cat:i.auto&&i.cat==='Diğer'?catOf(i.name):i.cat}));
  let t=money(s.total);if(!(t>0))t=r2(items.reduce((a,i)=>a+i.price,0));if(!(t>0))return toast('Toplam tutarı yazın');if(!okDate(s.date)||s.date>today())return toast('Tarihi kontrol edin');
  busy=true;s.nid??=s.id||uid();const old=s.id&&D.trips.get(s.id)||{};const ok=await save(()=>db.doc('trips/'+s.nid).set({store:storeName(s.store)||'Market',date:s.date,total:t,items,by:old.by||me,at:old.at||Date.now()}));busy=false;if(!ok)return;
- month=s.date.slice(0,7);const drop=s.drop.filter(x=>D.items.has(x)),rc=s.receipt;close();go('harcama');draw();toast('Alışveriş kaydedildi');for(const id of drop)await save(()=>db.doc('items/'+id).delete());if(rc)await dropReceipt(rc)},
+ month=s.date.slice(0,7);week=monday(s.date);const drop=s.drop.filter(x=>D.items.has(x)),rc=s.receipt;close();go('harcama');draw();toast('Alışveriş kaydedildi');for(const id of drop)await save(()=>db.doc('items/'+id).delete());if(rc)await dropReceipt(rc)},
 bedit:()=>{const b=budget(month);open({k:'bud',m:month,total:b?mStr(b.total).replace(/,00$/,''):'',cats:Object.fromEntries(Object.entries(b?.cats||{}).map(([k,v])=>[k,mStr(v).replace(/,00$/,'')]))})},
 bsug:()=>{const g=suggest();if(g)open({k:'bud',m:month,why:g.why,total:String(g.total),cats:Object.fromEntries(Object.entries(g.cats).map(([k,v])=>[k,String(v)]))})},
 bsave:async()=>{const s=sheet,t=money(s.total);if(!(t>0))return toast('Toplam bütçeyi yazın');const cats={};for(const c of CATS){const v=money(s.cats[c]);if(v>0)cats[c]=v}if(await save(()=>db.doc('budgets/'+s.m).set({total:t,cats,by:me,at:Date.now()}))){close();toast('Bütçe kaydedildi')}}};
@@ -521,7 +533,7 @@ addEventListener('hashchange',()=>go(location.hash.slice(1)));
 const hot=window.platform?.hot;function snap(){hot?.snapshot(()=>({tab,month,add:$('addi').value,sheet:sheet&&!['scan','wait','err','copy'].includes(sheet.k)?sheet:null}))}
 $('addi').addEventListener('input',snap);
 $('addi').addEventListener('paste',async e=>{const t=e.clipboardData?.getData('text')||'';if(!/\n/.test(t.trim()))return;e.preventDefault();await addText(t)});
-function start(d={}){go(d.tab||location.hash.slice(1));if(d.month)month=d.month;if(d.add)$('addi').value=d.add;draw();if(d.sheet)open(d.sheet);connect()}
+function start(d={}){try{if(localStorage.getItem('market-donem')==='ay')per='ay'}catch{}go(d.tab||location.hash.slice(1));if(d.month)month=d.month;if(d.add)$('addi').value=d.add;draw();if(d.sheet)open(d.sheet);connect()}
 
 /* ---- ortak veri ---- */
 const say=(m,a)=>{$('stat').textContent=m;$('stat').hidden=!m;$('stat').classList.toggle('alert',!!a)};
@@ -536,7 +548,7 @@ async function connect(){const c=window.platform;if(!c?.use)return say('Uygulama
  if(user&&await user.canEdit()===false){clearTimeout(slow);return say('Bu hesap yalnızca görüntüleyebiliyor. Uygulamanın sahibinden sizi Düzenleyici (Editor) olarak davet etmesini isteyin.',1)}
  const got=new Set,cols=Object.keys(D);
  for(const k of cols)db.collection(k).onSnapshot(q=>{D[k]=new Map(q.docs.map(d=>[d.id,k==='items'?recat(d.data()):d.data()]));if(!q.metadata.fromCache){got.add(k);if(got.size===cols.length&&!ready){ready=true;clearTimeout(slow);say('');setTimeout(takeIn)}}draw();if(k==='items'||k==='trips')nameUp()},e=>{clearTimeout(slow);ready=false;console.warn(k,e.code);say('Ortak verilerle bağlantı kesildi. Sayfayı yenileyin.',1)})}
-let day=today();setInterval(()=>{if(day!==today()){if(month===day.slice(0,7))month=today().slice(0,7);day=today();draw()}},60000);
+let day=today();setInterval(()=>{if(day!==today()){if(month===day.slice(0,7))month=today().slice(0,7);if(week===monday(day))week=monday(today());day=today();draw()}},60000);
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script></body></html>
